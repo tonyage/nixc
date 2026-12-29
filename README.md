@@ -70,7 +70,7 @@ Add its hostname to `nixosHosts`, boot the NixOS installer, and pick the disk to
 
 ```bash
 sudo nix run github:nix-community/disko/latest#disko-install -- \
-  --flake github:tonyage/nix-config#<host> --disk vdb /dev/<disk>
+  --flake github:tonyage/nixc#<host> --disk vdb /dev/<disk>
 ```
 
 ### Day to day
