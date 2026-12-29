@@ -18,6 +18,31 @@ let
     else
       "/home/${user}/.config/nixc";
   # wezterm = import ./shell/wezterm { inherit colorscheme config pkgs; };
+
+  # The libgit2 fork behind powerlevel10k's gitstatusd fails to build with clang 23 (the macOS
+  # stdenv), which makes -Wincompatible-pointer-types an error by default; it isn't cached for
+  # aarch64-darwin either. Downgrade it back to a warning. Linux keeps the cached build.
+  gitstatus =
+    if !pkgs.stdenv.hostPlatform.isDarwin then
+      pkgs.gitstatus
+    else
+      pkgs.gitstatus.overrideAttrs (old: {
+        buildInputs = map (
+          dep:
+          if (dep.pname or "") == "romkatv_libgit2" then
+            dep.overrideAttrs (prev: {
+              env = (prev.env or { }) // {
+                NIX_CFLAGS_COMPILE = toString [
+                  (prev.env.NIX_CFLAGS_COMPILE or "")
+                  "-Wno-error=incompatible-pointer-types"
+                ];
+              };
+            })
+          else
+            dep
+        ) old.buildInputs;
+      });
+  powerlevel10k = pkgs.zsh-powerlevel10k.override { inherit gitstatus; };
 in
 {
   # Rebuild helper: `nh darwin switch` / `nh os switch` show a package diff before switching
@@ -107,7 +132,7 @@ in
     plugins = [
       {
         name = "powerlevel10k";
-        src = pkgs.zsh-powerlevel10k;
+        src = powerlevel10k;
         file = "share/zsh-powerlevel10k/powerlevel10k.zsh-theme";
       }
       {
