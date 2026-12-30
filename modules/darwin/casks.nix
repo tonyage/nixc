@@ -2,7 +2,6 @@ _:
 
 [
   # Development Tools
-  # "docker"
   # "visual-studio-code"
   "intellij-idea"
   "ghostty"

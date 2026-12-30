@@ -128,13 +128,13 @@ NixOS normally creates the host key on first boot, which is too late for agenix 
    ls -l /dev/disk/by-id/ | grep -v part
    ```
 
-8. Install, replacing `<commit>`, `<host>` and `<disk-id>`. This wipes the disk without asking:
+8. Install, replacing `<host>` and `<disk-id>`. This wipes the disk without asking:
 
    ```bash
-   nix --extra-experimental-features 'nix-command flakes' run github:nix-community/disko/latest#disko-install -- --flake github:tonyage/nixc/<commit>#<host> --disk vdb /dev/disk/by-id/<disk-id> --extra-files /root/hostkey/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key --extra-files /root/hostkey/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_ed25519_key.pub
+   nix --extra-experimental-features 'nix-command flakes' run github:nix-community/disko/latest#disko-install -- --option tarball-ttl 0 --flake github:tonyage/nixc#<host> --disk vdb /dev/disk/by-id/<disk-id> --extra-files /root/hostkey/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key --extra-files /root/hostkey/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_ed25519_key.pub
    ```
 
-   - Use the full commit hash from step 6 (`git rev-parse HEAD`). Nix caches what `github:tonyage/nixc` points to for an hour, so without the hash a retry can install an older commit.
+   - `--option tarball-ttl 0` makes Nix fetch the latest `main`. By default it caches what `github:tonyage/nixc` points to for an hour, so a retry can install an older commit.
    - Keep it on one line. A broken `\` continuation makes the shell run `--flake` as its own command.
    - The `--` passes the remaining flags to disko-install instead of to `nix run`.
    - `vdb` is the disk's name in `modules/nixos/disk-config.nix`, not a device, so it stays as is.

@@ -14,15 +14,18 @@ shared-packages
   cmake
   home-manager
 
-  # Media and design tools
+  # Misc
   vlc
   fontconfig
   font-manager
+  discord
+  spotify
 
   # Testing and development tools
   direnv
 
   # Text and terminal utilities
+  ghostty
   tree
   unixtools.ifconfig
   unixtools.netstat
@@ -39,7 +42,4 @@ shared-packages
 
   # PDF viewer
   zathura
-
-  # Music and entertainment
-  spotify
 ]
