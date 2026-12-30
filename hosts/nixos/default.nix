@@ -1,4 +1,6 @@
 {
+  config,
+  lib,
   pkgs,
   agenix,
   identity,
@@ -131,6 +133,11 @@ in
       ];
       shell = pkgs.zsh;
       openssh.authorizedKeys.keys = keys;
+      # From the secrets repo's <user>-password.age. With mutableUsers, it only applies when the
+      # user is first created, so `passwd` changes afterwards are kept.
+      hashedPasswordFile = lib.mkIf (
+        config.age.secrets ? "${user}-password"
+      ) config.age.secrets."${user}-password".path;
     };
 
     root = {

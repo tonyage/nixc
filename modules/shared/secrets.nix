@@ -30,8 +30,17 @@ let
     };
 in
 {
-  age.secrets = secret "github-ssh-key" {
-    path = "${home}/.ssh/id_github"; # used for github.com in shared/home-manager.nix
-    mode = "600";
-  };
+  age.secrets =
+    secret "github-ssh-key" {
+      path = "${home}/.ssh/id_github"; # used for github.com in shared/home-manager.nix
+      mode = "600";
+    }
+    # Login password hash (`openssl passwd -6`), read by NixOS when it creates the user (hosts/nixos)
+    // lib.optionalAttrs (!isDarwin) (
+      secret "${user}-password" {
+        owner = "root";
+        group = "root";
+        mode = "400";
+      }
+    );
 }

@@ -49,12 +49,10 @@ To override git settings on a single machine (for example, a work email), create
 
 ## Setup
 
-Setting up a machine takes two passes:
+A new machine has to read the private `secrets` repo before it has a key GitHub accepts. Its usual GitHub key (`id_github`) is itself an agenix secret. Two things make the first build work:
 
-1. **First build.** The machine needs to read the private `secrets` repo before it has any key GitHub accepts. The GitHub key it normally uses (`id_github`) is itself an agenix secret. Use a temporary [deploy key](#temporary-deploy-key) for this pass.
-2. **Register its host key.** agenix decrypts with the machine's SSH host key, so the secrets have to be re-encrypted for it. Do this from a machine that can already decrypt, then rebuild. The next switch installs `id_github`, and you can delete the deploy key.
-
-On a Mac you can register the host key before the first switch, so secrets work immediately. On NixOS the host key is created during the install, so you register it after the first boot.
+1. **A temporary [deploy key](#temporary-deploy-key)** lets it fetch the `secrets` repo.
+2. **Registering its SSH host key first** lets agenix decrypt during the first build. agenix decrypts with `/etc/ssh/ssh_host_ed25519_key`, so the secrets have to be [re-encrypted for that key](#adding-a-machine) beforehand. The first build then installs `id_github` and, on NixOS, your login password, and you can delete the deploy key.
 
 ### Temporary deploy key
 
@@ -94,35 +92,67 @@ Pick a name from `darwinHosts` (or add one). The first switch sets the Mac's hos
 
 ### New NixOS machine
 
-1. Add the hostname to `nixosHosts`, run `nix flake update secrets` here, then commit and push.
-2. Boot the NixOS installer and create a [temporary deploy key](#temporary-deploy-key) as root (`sudo -i`).
-3. Find the disk to format by its size and model, then look up its stable by-id path. Short names like `/dev/sda` can change order between boots, especially with the USB stick plugged in:
+NixOS normally creates the host key on first boot, which is too late for agenix during the install. So you create it on the installer, register it, and have `disko-install` copy it into the new system.
+
+1. Add the hostname to `nixosHosts` in `identity.nix` and push the secrets repo.
+2. Boot the NixOS installer and become root with `sudo -i`.
+3. Create the machine's host key. Also use it as root's GitHub key, so one key does both jobs:
+
+   ```bash
+   mkdir -p /root/hostkey /root/.ssh
+   ssh-keygen -t ed25519 -N '' -f /root/hostkey/ssh_host_ed25519_key -C root@<host>
+   cp /root/hostkey/ssh_host_ed25519_key /root/.ssh/id_ed25519
+   cp /root/hostkey/ssh_host_ed25519_key.pub /root/.ssh/id_ed25519.pub
+   ```
+
+4. Copy the public key to your Mac without retyping it. Copying from the console tends to break the line. On the installer, let your GitHub keys log in, and start sshd:
+
+   ```bash
+   curl -fsSL https://github.com/tonyage.keys > /root/.ssh/authorized_keys
+   systemctl start sshd
+   ip -4 addr
+   ```
+
+   Then on the Mac:
+
+   ```bash
+   ssh root@<installer-ip> cat /root/hostkey/ssh_host_ed25519_key.pub | pbcopy
+   ```
+
+5. Add that key as a read-only deploy key on `tonyage/secrets` (see [Temporary deploy key](#temporary-deploy-key)), and check it on the installer with `ssh -T git@github.com`.
+6. [Register the same key as the machine's host key](#adding-a-machine), including the rekey, `nix flake update secrets` here, and the push.
+7. Find the disk to format by its size and model, then look up its stable by-id path. Short names like `/dev/sda` can change order between boots, especially with the USB stick plugged in. The USB stick is the one with the installer mounted:
 
    ```bash
    lsblk -o NAME,SIZE,MODEL,SERIAL,TYPE,MOUNTPOINTS
    ls -l /dev/disk/by-id/ | grep -v part
    ```
 
-4. Install, replacing `<host>` and `<disk-id>`. This wipes the disk without asking:
+8. Install, replacing `<commit>`, `<host>` and `<disk-id>`. This wipes the disk without asking:
 
    ```bash
-   nix --extra-experimental-features 'nix-command flakes' run github:nix-community/disko/latest#disko-install -- --flake github:tonyage/nixc#<host> --disk vdb /dev/disk/by-id/<disk-id>
+   nix --extra-experimental-features 'nix-command flakes' run github:nix-community/disko/latest#disko-install -- --flake github:tonyage/nixc/<commit>#<host> --disk vdb /dev/disk/by-id/<disk-id> --extra-files /root/hostkey/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key --extra-files /root/hostkey/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_ed25519_key.pub
    ```
 
+   - Use the full commit hash from step 6 (`git rev-parse HEAD`). Nix caches what `github:tonyage/nixc` points to for an hour, so without the hash a retry can install an older commit.
    - Keep it on one line. A broken `\` continuation makes the shell run `--flake` as its own command.
    - The `--` passes the remaining flags to disko-install instead of to `nix run`.
    - `vdb` is the disk's name in `modules/nixos/disk-config.nix`, not a device, so it stays as is.
+   - `--extra-files` copies the host key in, keeping its permissions.
 
-5. Reboot into the new system. agenix can't decrypt yet, so expect an error from it during boot.
-6. [Register the machine's host key](#adding-a-machine), including the `nix flake update secrets` and push.
-7. On the new machine, as your user, create another [temporary deploy key](#temporary-deploy-key) (the installer's key is gone), clone this repo, and switch:
+9. Delete the deploy key on GitHub, remove the USB stick and reboot. Log in with the password from `<user>-password.age`.
+10. Clone this repo so `nh` can find it:
 
-   ```bash
-   git clone https://github.com/tonyage/nixc.git ~/.config/nixc
-   nh os switch
-   ```
+    ```bash
+    git clone https://github.com/tonyage/nixc.git ~/.config/nixc
+    ```
 
-8. Delete both deploy keys on GitHub. The temporary `~/.ssh/id_ed25519` is no longer needed either.
+If you can't log in, boot the installer again and set the password by hand. With `mutableUsers` on, the password from the secret only applies when the user is first created:
+
+```bash
+sudo mount /dev/disk/by-partlabel/disk-vdb-root /mnt
+sudo nixos-enter --root /mnt -c 'passwd <user>'
+```
 
 ### Day to day
 
@@ -147,6 +177,17 @@ Secrets are encrypted with [agenix](https://github.com/ryantm/agenix) and stored
 - `modules/shared/secrets.nix` declares where each secret is installed.
 - Every machine decrypts with its own SSH host key, `/etc/ssh/ssh_host_ed25519_key`.
 - `agenix-rules.nix` in the secrets repo lists which keys can decrypt each secret.
+
+The secrets:
+
+- `github-ssh-key.age` is installed as `~/.ssh/id_github` on every machine.
+- `<user>-password.age` holds your login password hash, used on NixOS only. Create or change it with:
+
+  ```bash
+  nix shell nixpkgs#openssl -c openssl passwd -6 | EDITOR='cp /dev/stdin' nix develop ~/.config/nixc -c agenix -e <user>-password.age
+  ```
+
+  NixOS only applies it when it creates the user. On an existing machine, change the password with `passwd`.
 
 Run `agenix` from this repo's devShell, inside the secrets repo:
 

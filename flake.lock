@@ -222,11 +222,11 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1798669485,
-        "narHash": "sha256-txR/kseNkcyPCp108LXDrO92ds6gOHAekuSNDC2S2mI=",
+        "lastModified": 1798670691,
+        "narHash": "sha256-TZ62Rrfauf0hKpUR5cFdDZv4l23f5IryzoGd7O/pU1s=",
         "ref": "refs/heads/main",
-        "rev": "95323d6973f4493d4ba5d492d60d28bce886c768",
-        "revCount": 7,
+        "rev": "619193be35ad60a9bf465ceaf2d4d9951bbfc8b5",
+        "revCount": 8,
         "type": "git",
         "url": "ssh://git@github.com/tonyage/secrets.git"
       },
