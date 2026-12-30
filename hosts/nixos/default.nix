@@ -116,9 +116,20 @@ in
 
   # Video support
   hardware = {
+    # Firmware blobs that Wi-Fi cards and GPUs (amdgpu, newer Nvidia, Intel) need to come up at all.
+    # Without them there's no Wi-Fi interface, and the desktop falls back to the boot resolution.
+    enableRedistributableFirmware = true;
     graphics.enable = true;
     # nvidia.modesetting.enable = true;
   };
+
+  # agenix runs as root and creates ~/.ssh when it installs id_github there on a fresh install,
+  # leaving the directory owned by root. Give it back to the user once agenix has set ownership.
+  system.activationScripts.userSshDir = lib.stringAfter [ "agenixChown" ] ''
+    mkdir -p /home/${user}/.ssh
+    chown ${user}:users /home/${user}/.ssh
+    chmod 700 /home/${user}/.ssh
+  '';
 
   # Add docker daemon
   virtualisation.docker.enable = true;
