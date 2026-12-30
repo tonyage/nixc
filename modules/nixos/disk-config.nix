@@ -4,7 +4,7 @@ _: {
   disko.devices = {
     disk = {
       vdb = {
-        # Set at install time: disko-install --flake .#<host> --disk vdb /dev/<disk>
+        # Set at install time: disko-install --flake .#<host> --disk vdb /dev/disk/by-id/<disk-id>
         # After install, filesystems mount by partition label, so this value is unused.
         device = "/dev/disk/by-id/SET-WITH-disko-install--disk";
         type = "disk";

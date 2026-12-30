@@ -66,12 +66,22 @@ To have agenix install secrets on the first switch, first register the Mac's hos
 
 ### New NixOS machine
 
-Add its hostname to `nixosHosts`, boot the NixOS installer, and pick the disk to format:
+Add its hostname to `nixosHosts` and boot the NixOS installer. Find the disk to format by its size and model, then look up its stable by-id path. Short names like `/dev/sda` can change order between boots, especially with the USB stick plugged in:
 
 ```bash
-sudo nix run github:nix-community/disko/latest#disko-install -- \
-  --flake github:tonyage/nixc#<host> --disk vdb /dev/<disk>
+lsblk -o NAME,SIZE,MODEL,SERIAL,TYPE,MOUNTPOINTS
+ls -l /dev/disk/by-id/ | grep -v part
 ```
+
+Install, replacing `<host>` and `<disk-id>`. This wipes the disk without asking:
+
+```bash
+sudo nix --extra-experimental-features 'nix-command flakes' run github:nix-community/disko/latest#disko-install -- --flake github:tonyage/nixc#<host> --disk vdb /dev/disk/by-id/<disk-id>
+```
+
+- Keep it on one line. A broken `\` continuation makes the shell run `--flake` as its own command.
+- The `--` passes the remaining flags to disko-install instead of to `nix run`.
+- `vdb` is the disk's name in `modules/nixos/disk-config.nix`, not a device, so it stays as is.
 
 ### Day to day
 
