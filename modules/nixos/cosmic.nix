@@ -112,8 +112,8 @@ let
         warning = some normal.yellow;
         destructive = some normal.red;
         window_hint = some normal.blue;
-        gaps = "(0, 8)";
-        active_hint = "3";
+        gaps = "(0, 0)";
+        active_hint = "0";
       }
     })
   '';
