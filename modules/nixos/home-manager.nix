@@ -32,6 +32,7 @@ in
   imports = [
     ../shared/neovim.nix
     ../shared/claude.nix
+    ./cosmic.nix
   ];
 
   _module.args = { inherit colorscheme; };
